@@ -1,0 +1,82 @@
+{
+  "playerX": {
+    "type": "slider",
+    "text": "Reproductor: izquierda / derecha",
+    "value": 50,
+    "min": 0,
+    "max": 100,
+    "step": 1
+  },
+  "playerY": {
+    "type": "slider",
+    "text": "Reproductor: arriba / abajo",
+    "value": 70,
+    "min": 0,
+    "max": 100,
+    "step": 1
+  },
+  "playerWidth": {
+    "type": "slider",
+    "text": "Reproductor: ancho",
+    "value": 52,
+    "min": 25,
+    "max": 100,
+    "step": 1
+  },
+  "waveX": {
+    "type": "slider",
+    "text": "Ondas: izquierda / derecha",
+    "value": 50,
+    "min": 0,
+    "max": 100,
+    "step": 1
+  },
+  "waveY": {
+    "type": "slider",
+    "text": "Ondas: subir desde abajo",
+    "value": 0,
+    "min": 0,
+    "max": 90,
+    "step": 1
+  },
+  "waveWidth": {
+    "type": "slider",
+    "text": "Ondas: ancho",
+    "value": 100,
+    "min": 20,
+    "max": 100,
+    "step": 1
+  },
+  "waveHeight": {
+    "type": "slider",
+    "text": "Ondas: altura",
+    "value": 20,
+    "min": 8,
+    "max": 60,
+    "step": 1
+  },
+  "discX": {
+    "type": "slider",
+    "text": "Disco: izquierda / derecha",
+    "value": 50,
+    "min": 0,
+    "max": 100,
+    "step": 1
+  },
+  "discY": {
+    "type": "slider",
+    "text": "Disco: arriba / abajo",
+    "value": 29,
+    "min": 0,
+    "max": 100,
+    "step": 1
+  },
+  "discSize": {
+    "type": "slider",
+    "text": "Disco: tamaño",
+    "value": 50,
+    "min": 20,
+    "max": 90,
+    "step": 1
+  }
+}

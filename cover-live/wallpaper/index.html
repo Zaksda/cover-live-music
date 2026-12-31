@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Cover Live</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Segoe UI",sans-serif}
+body{--u:min(1vw,1.78vh)}
+@property --c1{syntax:'<color>';inherits:true;initial-value:#1db954}
+@property --c2{syntax:'<color>';inherits:true;initial-value:#4ad8ff}
+@property --c3{syntax:'<color>';inherits:true;initial-value:#a86bff}
+body{transition:--c1 1.5s,--c2 1.5s,--c3 1.5s}
+.bg{position:fixed;inset:0;overflow:hidden;background:linear-gradient(135deg,var(--c1),var(--c2),var(--c3),var(--c1));background-size:300% 300%;animation:flow 18s ease-in-out infinite alternate}
+@keyframes flow{to{background-position:100% 100%}}
+.bg i{position:absolute;width:75vmax;height:75vmax;border-radius:50%;animation:drift 14s ease-in-out infinite alternate}
+.bg i:nth-child(1){left:-25vmax;top:-30vmax;background:radial-gradient(closest-side,var(--c2),#0000)}
+.bg i:nth-child(2){right:-25vmax;top:-10vmax;background:radial-gradient(closest-side,var(--c3),#0000);animation-delay:-5s}
+.bg i:nth-child(3){left:20vw;bottom:-50vmax;background:radial-gradient(closest-side,var(--c1),#0000);animation-delay:-9s}
+@keyframes drift{to{transform:translate(18vmax,12vmax) scale(1.3)}}
+.shade{position:fixed;inset:0;background:linear-gradient(#0003,#0004 45%,#000b)}
+.disc{position:fixed;left:var(--dx,50%);top:var(--dy,29%);height:var(--ds,50%);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 3vh 7vh #000a}
+.spin,.shine{position:absolute;inset:0;border-radius:50%}
+.spin{background:url(disc.png) center/100% 100%;will-change:transform;animation:turn 8s linear infinite}
+body.stopped .spin{animation-play-state:paused}
+@keyframes turn{to{transform:rotate(360deg)}}
+.spin img,.spin b{position:absolute;border-radius:50%}
+.spin img{left:20%;top:20%;width:60%;height:60%;object-fit:cover}
+.spin img:not([src]){display:none}
+.spin b{left:48.6%;top:48.6%;width:2.8%;height:2.8%;background:#000;border:2px solid #aaa}
+.shine{background:url(shine.png) center/100% 100%;pointer-events:none}
+.spin::after{content:"";position:absolute;inset:20%;border-radius:50%;box-shadow:inset 0 0 1.5vh #0009,0 0 0 3px #000a}
+.spin b{z-index:1;box-shadow:0 0 0 .6vh #0003,inset 0 1px 3px #000}
+canvas{position:fixed;left:var(--wx,50%);bottom:var(--wy,0%);width:var(--ww,100%);height:var(--wh,20%);transform:translateX(-50%)}
+.player{position:fixed;left:var(--px,50%);top:var(--py,70%);width:var(--pw,52%);transform:translate(calc(var(--px,50%)*-1),calc(var(--py,70%)*-1));text-align:center;text-shadow:0 1px 8px #000a}
+h1{font-size:calc(var(--u)*2.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+p{font-size:calc(var(--u)*1.3);opacity:.75;min-height:1.4em}
+.buttons{display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*2.4);margin:calc(var(--u)*.9) 0}
+svg{width:calc(var(--u)*1.8);height:calc(var(--u)*1.8);fill:currentColor;opacity:.75}
+.play{width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);border-radius:50%;background:#fff;color:#000;display:grid;place-items:center}
+.play svg{opacity:1}
+.time{display:flex;align-items:center;gap:calc(var(--u));font-size:calc(var(--u)*1.1)}
+.bar{flex:1;height:calc(var(--u)*.4);border-radius:9px;background:#fff4;overflow:hidden}
+#fill{height:100%;width:0;background:#fff}
+</style></head><body>
+<div class="bg"><i></i><i></i><i></i></div><div class="shade"></div>
+<div class="disc"><div class="spin"><img id="cover" alt=""><b></b></div><div class="shine"></div></div>
+<canvas id="wave"></canvas>
+<div class="player">
+  <h1 id="title">Play a song</h1><p id="artist"></p>
+  <div class="buttons">
+    <svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4V8h-2l-8 10H3v-2h3l8-10h3zM3 6h4l3 3.7-1.3 1.6L6 8H3zm12 10h2v-3l4 4-4 4v-3h-3l-2.3-2.8 1.3-1.6z"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M5 4h3v7l11-7v16L8 13v7H5z"/></svg>
+    <span class="play"><svg viewBox="0 0 24 24"><path id="icon" d="M7 4l13 8-13 8z"/></svg></span>
+    <svg viewBox="0 0 24 24"><path d="M19 4h-3v7L5 4v16l11-7v7h3z"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M7 6h10a5 5 0 015 5v1h-2v-1a3 3 0 00-3-3H7v3L3 7l4-4zm10 12H7a5 5 0 01-5-5v-1h2v1a3 3 0 003 3h10v-3l4 4-4 4z"/></svg>
+  </div>
+  <div class="time"><span id="now">-:--</span><div class="bar"><div id="fill"></div></div><span id="total">-:--</span></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let palette = ['#1db954', '#4ad8ff', '#a86bff'];
+
+function getPalette(img) {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = c.height = 48;
+  x.drawImage(img, 0, 0, 48, 48);
+  const d = x.getImageData(0, 0, 48, 48).data, box = {};
+  for (let i = 0; i < d.length; i += 4) {
+    const k = (d[i] >> 5) + ',' + (d[i+1] >> 5) + ',' + (d[i+2] >> 5);
+    const b = box[k] ||= {r: 0, g: 0, b: 0, n: 0};
+    b.r += d[i]; b.g += d[i+1]; b.b += d[i+2]; b.n++;
+  }
+  const list = Object.values(box).map(b => {
+    const v = [b.r / b.n, b.g / b.n, b.b / b.n], max = Math.max(...v), sat = (max - Math.min(...v)) / (max || 1);
+    return {v, score: b.n * (sat * sat + .08) * (max / 255 + .1)};
+  }).sort((a, b) => b.score - a.score);
+  const pick = [];
+  for (const {v} of list) {
+    if (pick.every(p => Math.hypot(p[0]-v[0], p[1]-v[1], p[2]-v[2]) > 70)) pick.push(v);
+    if (pick.length === 3) break;
+  }
+  // los colores muy oscuros se aclaran para que la onda se vea
+  palette = pick.map(v => {
+    const f = Math.max(1, 200 / Math.max(...v, 1));
+    return `rgb(${v.map(n => Math.round(Math.min(255, n * f))).join(',')})`;
+  });
+  while (palette.length < 3) palette.push(palette.length === 1 ? palette[0] : '#ffffff');
+  palette.forEach((c, i) => document.body.style.setProperty('--c' + (i + 1), c));
+}
+const thumb = new Image();
+thumb.onload = () => getPalette(thumb);
+
+// Portada en alta resolución desde el catálogo de Apple
+const clean = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/\(.*?\)|\[.*?\]| - .*$/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+let song = '';
+async function upgrade(t) {
+  const key = song;
+  const artist = (t.Artist || '').split(/,|;| & | feat/i)[0];
+  if (!clean(artist) || !clean(t.Title)) return;
+  try {
+    const url = 'https://itunes.apple.com/search?media=music&entity=song&limit=15&term=' + encodeURIComponent(artist + ' ' + t.Title);
+    const list = (await (await fetch(url)).json()).results;
+    // solo vale si coinciden artista y título; el mismo álbum tiene preferencia
+    const ok = list.filter(r => clean(r.artistName).includes(clean(artist)) && clean(r.trackName) === clean(t.Title));
+    const hit = ok.find(r => clean(r.collectionName) === clean(t.AlbumTitle)) || ok[0];
+    if (!hit) return;
+    const big = new Image();
+    big.onload = () => { if (key === song) $('cover').src = big.src; };
+    big.src = hit.artworkUrl100.replace('100x100bb', '2000x2000bb');
+  } catch {}
+}
+
+function livelyCurrentTrack(data) {
+  const t = JSON.parse(data);
+  if (!t) return;
+  $('title').textContent = t.Title || 'Untitled';
+  $('artist').textContent = t.Artist || '';
+  const key = t.Title + '|' + t.Artist;
+  const changed = key !== song;
+  song = key;
+  if (t.Thumbnail) {
+    const src = t.Thumbnail.startsWith('data:') ? t.Thumbnail : 'data:image/png;base64,' + t.Thumbnail;
+    if (changed || thumb.src !== src) { thumb.src = src; $('cover').src = src; upgrade(t); }
+  } else if (changed) {
+    $('cover').removeAttribute('src'); thumb.removeAttribute('src'); upgrade(t);
+  }
+}
+
+// Tiempo de la canción: lo sirve song-time.ps1
+let time = null;
+async function poll() {
+  try {
+    const r = await fetch('http://localhost:8974/', {cache: 'no-store'});
+    const j = await r.json();
+    time = j.duration > 0 ? {...j, at: performance.now()} : null;
+  } catch { time = null; }
+  setTimeout(poll, 1000);
+}
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+poll();
+
+let target = new Array(64).fill(0);
+const level = [...target], canvas = $('wave'), g = canvas.getContext('2d');
+function livelyAudioListener(a) { target = target.map((_, i) => Math.min(1, a[i] || 0)); }
+
+function draw(ms) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  g.clearRect(0, 0, w, h);
+  level.forEach((v, i) => level[i] = v + (target[i] - v) * .18);
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  palette.forEach((c, i) => grad.addColorStop(i / 2, c));
+  g.fillStyle = grad;
+  // barras simétricas, redondeadas, como una onda de sonido
+  const n = Math.max(24, Math.round(w / 14)), step = w / n, bw = step * .5;
+  g.beginPath();
+  for (let i = 0; i < n; i++) {
+    const mirror = 1 - Math.abs(i / (n - 1) * 2 - 1);      // 0 en los bordes, 1 en el centro
+    const v = Math.sqrt(level[Math.floor((1 - mirror) * 55)]);
+    const shape = .55 + .45 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .43));
+    const bh = Math.max(bw, h * shape * (.06 + v * .94));
+    g.roundRect(i * step + (step - bw) / 2, (h - bh) / 2, bw, bh, bw / 2);
+  }
+  g.shadowColor = palette[0];
+  g.shadowBlur = 12;
+  g.fill();
+  document.body.classList.toggle('stopped', !!time && !time.playing);
+  if (time) {
+    let s = time.position + (time.playing ? (performance.now() - time.at) / 1000 : 0);
+    s = Math.min(s, time.duration);
+    $('now').textContent = fmt(s);
+    $('total').textContent = fmt(time.duration);
+    $('fill').style.width = s / time.duration * 100 + '%';
+  } else {
+    $('now').textContent = $('total').textContent = '-:--';
+    $('fill').style.width = 0;
+  }
+  $('icon').setAttribute('d', time && time.playing ? 'M6 4h4v16H6zm8 0h4v16h-4z' : 'M7 4l13 8-13 8z');
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+const vars = {discX: '--dx', discY: '--dy', discSize: '--ds', playerX: '--px', playerY: '--py', playerWidth: '--pw', waveX: '--wx', waveY: '--wy', waveWidth: '--ww', waveHeight: '--wh'};
+function livelyPropertyListener(name, val) {
+  if (vars[name]) document.body.style.setProperty(vars[name], val + '%');
+}
+</script></body></html>
